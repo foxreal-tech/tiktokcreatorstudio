@@ -52,7 +52,8 @@ exports.handler = async event => {
       style: clean(body.style, 120),
       extra: clean(body.extra, 1500),
       language: clean(body.language || "Burmese", 40),
-      ...(allImages.length ? { images: allImages } : {}),\n      mediaType: clean(body.mediaType, 20)
+      ...(allImages.length ? { images: allImages } : {}),
+      mediaType: clean(body.mediaType, 20)
     };
     const type = clean(body.type || body.contentType || "caption", 30).toLowerCase();
     let data;
