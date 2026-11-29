@@ -8,7 +8,7 @@ async function generateContent(input = {}) {
   const image = input.image || input.imageData || input.dataUrl || null;\n  const images = Array.isArray(input.images) && input.images.length ? input.images : (image ? [image] : []);\n  const mediaType = clean(input.mediaType, 20);
   if (!ALLOWED_TYPES.has(type)) { const e = new Error("type must be caption, hook, script, or hashtag"); e.statusCode = 400; throw e; }
   if (!topic && !images.length) { const e = new Error("Please provide a topic or media"); e.statusCode = 400; throw e; }
-  if (images.length > 3 || images.some(item => typeof item !== "string" || !/^data:image\\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || images.reduce((sum,item)=>sum+item.length,0)>9000000) {
+  if (images.length > 3 || images.some(item => typeof item !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || images.reduce((sum,item)=>sum+item.length,0)>9000000) {
     const e = new Error("Invalid media frames. Use up to 3 JPEG, PNG or WebP frames within the upload limit."); e.statusCode = 400; throw e;
   }
   const apiKey = process.env.OPENAI_API_KEY;
