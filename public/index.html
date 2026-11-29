@@ -242,7 +242,7 @@ $("saveSettings").onclick=()=>{
   localStorage.setItem("creatorFirebaseProject",$("firebaseProject").value.trim());
   alert("Settings သိမ်းပြီးပါပြီ။ Firebase Config ပြောင်းထားလျှင် Connect Firebase ကိုလည်း နှိပ်ပါ။");
 };
-$("apiUrl").value=localStorage.getItem("creatorApiUrl")||"";
+$("apiUrl").value=localStorage.getItem("creatorApiUrl")||"/.netlify/functions/generate";
 $("firebaseProject").value=localStorage.getItem("creatorFirebaseProject")||"tiktokcreatorstudio-89dbb";
 const savedConfig=localStorage.getItem("creatorFirebaseConfig");
 if(savedConfig){
