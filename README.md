@@ -61,3 +61,7 @@ Render Free may sleep while idle, so the first MCP request can take longer while
 The function and MCP endpoint enforce bearer authentication, payload limits, exact-origin CORS on the website endpoint, and per-process request throttling. The included in-memory throttles are best-effort per server instance; use a shared rate-limit store for multi-instance production deployments. Rotate credentials if they were ever exposed. Never place OpenAI or MCP secrets in browser code, Firebase Web config, or Git.
 
 Run `npm test` for the included smoke tests.
+
+
+## Photo and video uploads
+The Creator Studio accepts one photo (JPG/PNG/WebP, up to 8 MB) or one video (MP4/MOV/WEBM, up to 50 MB). For videos, the browser extracts up to three compressed representative frames and sends those frames for visual content generation; video audio is not analyzed. The original selected media can be saved to the signed-in user's Firebase Storage folder when saving a content plan.
