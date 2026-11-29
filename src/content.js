@@ -5,7 +5,9 @@ async function generateContent(input = {}) {
   const style = clean(input.style, 120), extra = clean(input.extra, 1500);
   const language = clean(input.language || "Burmese", 40);
   const type = clean(input.type || input.contentType || "caption", 30).toLowerCase();
-  const image = input.image || input.imageData || input.dataUrl || null;\n  const images = Array.isArray(input.images) && input.images.length ? input.images : (image ? [image] : []);\n  const mediaType = clean(input.mediaType, 20);
+  const image = input.image || input.imageData || input.dataUrl || null;
+  const images = Array.isArray(input.images) && input.images.length ? input.images : (image ? [image] : []);
+  const mediaType = clean(input.mediaType, 20);
   if (!ALLOWED_TYPES.has(type)) { const e = new Error("type must be caption, hook, script, or hashtag"); e.statusCode = 400; throw e; }
   if (!topic && !images.length) { const e = new Error("Please provide a topic or media"); e.statusCode = 400; throw e; }
   if (images.length > 3 || images.some(item => typeof item !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || images.reduce((sum,item)=>sum+item.length,0)>9000000) {
