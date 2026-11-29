@@ -4,7 +4,7 @@ const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
 const { z } = require("zod");
 const { generateContent } = require("../src/content");
-const app = express(); app.use(express.json({ limit: "1mb" }));
+const app = express(); app.use(express.json({ limit: "12mb" }));
 const windows = new Map();
 function authenticate(header) {
   const expected = process.env.MCP_API_TOKEN || "";
@@ -20,10 +20,19 @@ function rateLimited() {
 }
 function makeServer() {
   const server = new McpServer({ name: "tiktok-creator-studio", version: "1.0.0" });
-  const inputSchema = { topic: z.string().min(1).max(2000), style: z.string().max(120).optional(), extra: z.string().max(1500).optional(), language: z.string().max(40).default("Burmese") };
+  const inputSchema = {
+    topic: z.string().max(2000).optional(),
+    image: z.string().max(11000000).optional(),
+    style: z.string().max(120).optional(),
+    extra: z.string().max(1500).optional(),
+    language: z.string().max(40).default("Burmese")
+  };
   for (const type of ["caption", "hook", "script", "hashtag"]) server.registerTool("generate_" + type, {
-    title: "Generate TikTok " + type, description: "Generate TikTok " + type + " using the shared Creator Studio backend.", inputSchema
+    title: "Generate TikTok " + type,
+    description: "Generate TikTok " + type + " using the shared Creator Studio backend.",
+    inputSchema
   }, async args => {
+    if (!args.topic && !args.image) throw new Error("Please provide a topic or image");
     const result = await generateContent({ ...args, type });
     return { content: [{ type: "text", text: result.text }], structuredContent: result };
   });
