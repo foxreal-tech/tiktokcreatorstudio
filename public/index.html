@@ -159,7 +159,6 @@ $("photo").addEventListener("change",async e=>{
   $("preview").style.display="none";$("videoPreview").style.display="none";
   if(f.type.startsWith("image/")){
     if(f.size>8*1024*1024){alert("ဓာတ်ပုံဖိုင် 8MB အောက်ရွေးပေးပါ။");e.target.value="";return;}
-    mediaFile=f;
     if(!["image/jpeg","image/png","image/webp"].includes(f.type)){alert("JPG, PNG သို့မဟုတ် WEBP ဓာတ်ပုံကို ရွေးပါ။");e.target.value="";return;}
     mediaFile=f;
     try{
