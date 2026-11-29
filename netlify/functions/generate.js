@@ -41,16 +41,18 @@ exports.handler = async event => {
     const body = JSON.parse(event.body || "{}");
     const topic = clean(body.topic || body.prompt || body.text || body.description, 2000);
     const image = body.image || body.imageData || body.dataUrl || null;
-    if (!topic && !image) return response(400, { success: false, error: "Please provide a topic or image" }, headers);
-    if (image && (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image) || image.length > 11000000)) {
-      return response(400, { success: false, error: "Invalid image. Use JPEG, PNG or WebP under 8 MB." }, headers);
+    const suppliedImages = Array.isArray(body.images) ? body.images : [];
+    const allImages = suppliedImages.length ? suppliedImages : (image ? [image] : []);
+    if (!topic && !allImages.length) return response(400, { success: false, error: "Please provide a topic or media" }, headers);
+    if (allImages.length > 3 || allImages.some(item => typeof item !== "string" || !/^data:image\\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || allImages.reduce((sum,item)=>sum+item.length,0)>9000000) {
+      return response(400, { success: false, error: "Invalid media frames. Use up to 3 JPEG, PNG or WebP frames within the upload limit." }, headers);
     }
     const args = {
       topic,
       style: clean(body.style, 120),
       extra: clean(body.extra, 1500),
       language: clean(body.language || "Burmese", 40),
-      ...(image ? { image } : {})
+      ...(allImages.length ? { images: allImages } : {}),\n      mediaType: clean(body.mediaType, 20)
     };
     const type = clean(body.type || body.contentType || "caption", 30).toLowerCase();
     let data;
