@@ -13,7 +13,7 @@ Project ID: `tiktokcreatorstudio-89dbb`
 7. Press **Firebase ချိတ်ဆက်မယ်**, then register or sign in.
 
 ## Security rules
-Publish `firestore.rules` in Firestore > Rules and `storage.rules` in Storage > Rules. These rules restrict each user's records and photos to their own Firebase UID. Storage uploads are limited to image/jpeg, image/png, image/webp and under 8 MB.
+Publish `firestore.rules` in Firestore > Rules and `storage.rules` in Storage > Rules. These rules restrict each user's records and media to their own Firebase UID. Storage uploads allow JPEG/PNG/WebP photos under 8 MB and MP4/QuickTime/WEBM videos under 50 MB.
 
 ## Deploy
 This is a static HTML app and can be hosted on Netlify or another static host. Upload the contents of `public/` to the host's publish directory. Firebase Auth/Firestore/Storage run directly from the browser SDK. The rules files must be published separately in Firebase Console or with Firebase CLI.
