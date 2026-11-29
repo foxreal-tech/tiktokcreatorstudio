@@ -1,0 +1,15 @@
+tiktok-creator-studio/
+│
+├── public/
+│   ├── index.html
+│   ├── manifest.webmanifest
+│   └── sw.js
+│
+├── server/
+│   └── server.js
+│
+├── firebase.json
+├── firestore.rules
+├── storage.rules
+├── package.json
+└── README.md
