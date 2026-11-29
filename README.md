@@ -27,36 +27,37 @@ The AI endpoint is configurable in Settings as **Backend AI API URL**. Keep the 
 - Firestore content-plan save/load under each user's UID
 - Firebase Storage photo uploads under each user's UID
 - Browser-local UI preferences
-- AI generator calls the configured backend endpoint; if blank/unavailable it shows demo content
+- AI generator uses the MCP tools through a protected Netlify function
 - TikTok final publishing remains a manual handoff; direct publishing requires TikTok's official API approval and OAuth flow
 - Firebase Web config is intended for client use; Security Rules are essential
 
+## MCP integration architecture
 
-## Shared AI API and MCP server (feature branch)
+The website calls the Netlify function at `/.netlify/functions/generate`. The function verifies the Firebase ID token, then connects to the Render MCP endpoint using the server-side bearer token. The MCP server calls the shared `src/content.js` module, which keeps the OpenAI API key on Render only.
 
-The Netlify function and the remote MCP server call the same `src/content.js` generation module. Supported tools are `generate_caption`, `generate_hook`, `generate_script`, and `generate_hashtag`. The website calls the Netlify function with `type: "all"` and receives a stable `{ success, data }` response containing `idea`, `hook`, `script`, `caption`, `hashtags`, and `cover`.
+Available MCP tools:
+- `generate_caption`
+- `generate_hook`
+- `generate_script`
+- `generate_hashtag`
 
-### Server environment variables
+### Render environment variables
+- `OPENAI_API_KEY`: OpenAI secret key (secret).
+- `MCP_API_TOKEN`: long random bearer token (secret).
 
-Copy `.env.example` into your deployment environment (do not commit real values):
+### Netlify environment variables
+Set these in the Netlify site settings, not in browser code:
+- `MCP_SERVER_URL`: `https://tiktok-creator-studio-mcp.onrender.com/mcp`
+- `MCP_API_TOKEN`: the exact same secret value configured on Render (secret).
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: Firebase Admin service-account JSON for verifying Firebase ID tokens (secret).
+- `ALLOWED_ORIGINS`: exact website origin, e.g. `https://tiktok-creator-studio.netlify.app`.
 
-- `OPENAI_API_KEY`: secret OpenAI API key, server-side only.
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: Firebase Admin service-account JSON for verifying website Firebase ID tokens.
-- `ALLOWED_ORIGINS`: comma-separated exact website origins; do not use `*`.
-- `MCP_API_TOKEN`: long random bearer token used by the remote MCP endpoint.
-- `OPENAI_MODEL`: optional model override.
+Do not paste secrets into chat or commit them to GitHub. After changing Netlify environment variables, trigger a new site deploy. Set the website's **Backend AI API URL** to `https://tiktok-creator-studio.netlify.app/.netlify/functions/generate`.
 
-### Deploy
-
-1. Install dependencies with `npm install`.
-2. Configure the environment variables in Netlify. Set `ALLOWED_ORIGINS` and `SITE_URL` to the exact deployed website origin.
-3. Set `OPENAI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON` in Netlify's server-side environment settings only.
-4. Deploy the Netlify site. Set the website's Backend AI API URL to `https://YOUR_SITE/.netlify/functions/generate`.
-5. Deploy the same repository to a Node host for the MCP service, set `OPENAI_API_KEY` and `MCP_API_TOKEN`, then run `npm run start:mcp`. The MCP endpoint is `https://YOUR_MCP_HOST/mcp`; configure its client with an Authorization Bearer token.
-6. Publish the revised `storage.rules` in Firebase Storage Rules.
+### Free-tier notes
+Render Free may sleep while idle, so the first MCP request can take longer while it wakes. Netlify Functions and Render Free usage are subject to their current quotas and may change. OpenAI API usage is billed separately; free hosting does not mean unlimited AI generation.
 
 ### Security and test notes
+The function and MCP endpoint enforce bearer authentication, payload limits, exact-origin CORS on the website endpoint, and per-process request throttling. The included in-memory throttles are best-effort per server instance; use a shared rate-limit store for multi-instance production deployments. Rotate credentials if they were ever exposed. Never place OpenAI or MCP secrets in browser code, Firebase Web config, or Git.
 
-The function and MCP endpoint enforce bearer authentication, payload limits, exact-origin CORS on the website endpoint, and per-process request throttling. The included in-memory throttles are best-effort per server instance; use a shared Redis/managed rate-limit store for multi-instance production deployments. Rotate credentials if they were ever exposed. Never place OpenAI or MCP secrets in browser code, Firebase Web config, or Git.
-
-Run `npm test` for the included smoke test. A successful GitHub commit does not mean Netlify, Firebase, or the MCP host has been deployed or live-tested.
+Run `npm test` for the included smoke tests.
