@@ -1,0 +1,11 @@
+{
+  "name": "tiktok-creator-studio-firebase",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "deploy:rules": "firebase deploy --only firestore:rules,storage"
+  },
+  "devDependencies": {
+    "firebase-tools": "^14.0.0"
+  }
+}
