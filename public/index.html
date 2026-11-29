@@ -93,7 +93,7 @@ input,textarea,select{font-size:16px}
   </div>
 </section>
 <section id="create" class="tab">
-<div class="panel"><h3>① ဓာတ်ပုံ Upload</h3><label class="upload" for="photo"><strong>＋ ဓာတ်ပုံရွေးရန်</strong><p class="muted">JPG, PNG, WEBP · ဖုန်းမှလည်း ရွေးနိုင်သည်</p><input id="photo" type="file" accept="image/*"><img id="preview" class="preview" alt="Photo preview"></label>
+<div class="panel"><h3>① Photo / Video Upload</h3><label class="upload" for="photo"><strong>＋ Photo သို့မဟုတ် Video ရွေးရန်</strong><p class="muted">JPG, PNG, WEBP · MP4, MOV, WEBM · Photo 8MB / Video 50MB အထိ</p><input id="photo" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"><img id="preview" class="preview" alt="Photo preview"><video id="videoPreview" class="preview" controls playsinline preload="metadata"></video><p id="mediaStatus" class="muted">Video ရွေးပါက AI သည် မြင်ကွင်းကို ကိုယ်စားပြုသော frame ၃ ခုအထိ စစ်ဆေးပေးမည်။ အသံကို မစစ်ဆေးပါ။</p></label>
 <div class="grid2"><div class="field"><label>အကြောင်းအရာ / Topic</label><input id="topic" placeholder="ဥပမာ - တောင်တန်း၊ ခရီးသွား၊ အစားအသောက်"></div><div class="field"><label>Video ပုံစံ</label><select id="style"><option>Travel / Vlog</option><option>Educational</option><option>Funny / Entertainment</option><option>Product showcase</option><option>Daily life</option><option>Photo slideshow</option></select></div></div>
 <div class="field"><label>ထပ်ထည့်လိုသော အချက်အလက် (Optional)</label><textarea id="extra" placeholder="ပရိသတ်၊ ခံစားချက်၊ ပြောချင်တဲ့အကြောင်းအရာ..."></textarea></div>
 <button id="generate">✨ AI Content ဖန်တီးမယ်</button> <span id="status" class="muted"></span></div>
@@ -124,7 +124,7 @@ input,textarea,select{font-size:16px}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let photoData="", lastContent=null, plans=[], fbApp=null, auth=null, db=null, storage=null, currentUser=null;
+let photoData="", videoFrames=[], mediaFile=null, lastContent=null, plans=[], fbApp=null, auth=null, db=null, storage=null, currentUser=null;
 
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
@@ -134,12 +134,44 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
   if(b.dataset.tab==="calendar") renderCalendar();
 }));
 
-$("photo").addEventListener("change",e=>{
+async function extractVideoFrames(file){
+  const url=URL.createObjectURL(file), video=document.createElement("video");
+  video.muted=true; video.playsInline=true; video.preload="metadata"; video.src=url;
+  try{
+    await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=()=>reject(new Error("ဒီ Video Format ကို Browser မှာ ဖွင့်မရပါ။ MP4 ကို စမ်းပါ။"));});
+    if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error("Video ကြာချိန်ကို မဖတ်နိုင်ပါ။");
+    const times=[0,video.duration*0.45,video.duration*0.85], frames=[];
+    for(const time of [...new Set(times.map(t=>Math.min(t,Math.max(0,video.duration-0.1))))]){
+      video.currentTime=time;
+      await new Promise((resolve,reject)=>{video.onseeked=resolve;video.onerror=()=>reject(new Error("Video frame ဖတ်မရပါ။"));});
+      const scale=Math.min(1,768/video.videoWidth,768/video.videoHeight);
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+      canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+      frames.push(canvas.toDataURL("image/jpeg",0.72));
+    }
+    return frames;
+  }finally{URL.revokeObjectURL(url);}
+}
+$("photo").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return;
-  if(f.size>8*1024*1024){alert("ဓာတ်ပုံဖိုင် 8MB အောက်ရွေးပေးပါ။");return;}
-  const r=new FileReader();
-  r.onload=()=>{photoData=r.result;$("preview").src=photoData;$("preview").style.display="block";};
-  r.readAsDataURL(f);
+  photoData="";videoFrames=[];mediaFile=null;
+  $("preview").style.display="none";$("videoPreview").style.display="none";
+  if(f.type.startsWith("image/")){
+    if(f.size>8*1024*1024){alert("ဓာတ်ပုံဖိုင် 8MB အောက်ရွေးပေးပါ။");e.target.value="";return;}
+    mediaFile=f;
+    const r=new FileReader();
+    r.onload=()=>{photoData=r.result;$("preview").src=photoData;$("preview").style.display="block";$("mediaStatus").textContent="Photo ရွေးပြီးပါပြီ။ AI က ဓာတ်ပုံကို စစ်ဆေးပါမည်။";};
+    r.readAsDataURL(f);return;
+  }
+  if(f.type.startsWith("video/")){
+    if(f.size>50*1024*1024){alert("Video ဖိုင် 50MB အောက်ရွေးပေးပါ။");e.target.value="";return;}
+    mediaFile=f;$("videoPreview").src=URL.createObjectURL(f);$("videoPreview").style.display="block";
+    $("mediaStatus").textContent="Video မြင်ကွင်းများကို ဖတ်နေသည်...";
+    try{videoFrames=await extractVideoFrames(f);$("mediaStatus").textContent="Video အဆင်သင့်ပါပြီ။ AI သို့ မြင်ကွင်း frame "+videoFrames.length+" ခု ပို့ပါမည်။ အသံကို မစစ်ဆေးပါ။";}
+    catch(err){mediaFile=null;$("videoPreview").style.display="none";e.target.value="";$("mediaStatus").textContent=err.message;alert(err.message);}return;
+  }
+  e.target.value="";alert("JPG, PNG, WEBP, MP4, MOV သို့မဟုတ် WEBM ဖိုင်ကို ရွေးပါ။");
 });
 
 function firebaseConfigFromForm(){
@@ -217,7 +249,7 @@ function demoContent(){
   };
 }
 $("generate").onclick=async()=>{
-  if(!photoData&&!$("topic").value.trim()){alert("ဓာတ်ပုံတင်ပါ သို့မဟုတ် Topic ရေးပါ။");return;}
+  if(!photoData&&!videoFrames.length&&!$("topic").value.trim()){alert("ဓာတ်ပုံတင်ပါ သို့မဟုတ် Topic ရေးပါ။");return;}
   $("status").textContent="ဖန်တီးနေသည်...";
   let result=null;
   const endpoint=$("apiUrl").value.trim();
@@ -227,7 +259,7 @@ $("generate").onclick=async()=>{
       if(!endpoint)throw Error("Backend AI API URL ကို Settings မှာ ဖြည့်ပါ။");
       const token=await currentUser.getIdToken();
       const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({
-        type:"all",topic:$("topic").value,style:$("style").value,extra:$("extra").value,language:$("language").value==="my"?"Burmese":"English",image:photoData||null
+        type:"all",topic:$("topic").value,style:$("style").value,extra:$("extra").value,language:$("language").value==="my"?"Burmese":"English",image:photoData||null,images:videoFrames,mediaType:mediaFile?.type?.startsWith("video/")?"video":"image"
       })});
       const payload=await res.json();
       if(!res.ok||!payload.success)throw Error(payload.error||"AI API error");
@@ -247,14 +279,13 @@ $("copyAll").onclick=()=>{
   $("status").textContent="Copy လုပ်ပြီးပါပြီ";
 };
 
-async function savePhotoToStorage(){
-  if(!photoData||!currentUser)return null;
-  const file=$("photo").files[0];
-  const ext=(file?.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const path=`users/${currentUser.uid}/photos/${Date.now()}.${ext}`;
-  const ref=storage.ref(path);
-  await ref.putString(photoData,"data_url",{contentType:file?.type||"image/jpeg"});
-  return {path,url:await ref.getDownloadURL()};
+async function saveMediaToStorage(){
+  if(!mediaFile||!currentUser||!storage)return null;
+  const ext=(mediaFile.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const kind=mediaFile.type.startsWith("video/")?"videos":"photos";
+  const path=`users/${currentUser.uid}/${kind}/${Date.now()}.${ext}`;
+  const ref=storage.ref(path);await ref.put(mediaFile,{contentType:mediaFile.type});
+  return {path,url:await ref.getDownloadURL(),type:mediaFile.type,name:mediaFile.name};
 }
 $("savePlan").onclick=async()=>{
   if(!lastContent){alert("Content အရင်ဖန်တီးပါ။");return;}
@@ -266,7 +297,7 @@ $("savePlan").onclick=async()=>{
     await db.collection("users").doc(currentUser.uid).collection("plans").add(payload);
     await loadCloudPlans();
     $("status").textContent="Firebase Cloud ထဲ သိမ်းပြီးပါပြီ။";
-    alert("Content နဲ့ ဓာတ်ပုံကို Firebase ထဲ သိမ်းပြီးပါပြီ။");
+    alert("Content နဲ့ Media ကို Firebase ထဲ သိမ်းပြီးပါပြီ။");
   }catch(e){console.error(e);$("status").textContent="Cloud save မအောင်မြင်ပါ";alert("သိမ်းဆည်းမှု မအောင်မြင်ပါ: "+e.message);}
 };
 async function loadCloudPlans(){
