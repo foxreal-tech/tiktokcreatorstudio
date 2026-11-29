@@ -16,7 +16,7 @@ function authenticate(header) {
 function rateLimited() {
   const now = Date.now(), entry = windows.get("mcp-client");
   if (!entry || now - entry.start > 60000) { windows.set("mcp-client", { start: now, count: 1 }); return false; }
-  return ++entry.count > 20;
+  return ++entry.count > 120;
 }
 function makeServer() {
   const server = new McpServer({ name: "tiktok-creator-studio", version: "1.0.0" });
