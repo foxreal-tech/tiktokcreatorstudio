@@ -44,7 +44,7 @@ exports.handler = async event => {
     const suppliedImages = Array.isArray(body.images) ? body.images : [];
     const allImages = suppliedImages.length ? suppliedImages : (image ? [image] : []);
     if (!topic && !allImages.length) return response(400, { success: false, error: "Please provide a topic or media" }, headers);
-    if (allImages.length > 3 || allImages.some(item => typeof item !== "string" || !/^data:image\\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || allImages.reduce((sum,item)=>sum+item.length,0)>9000000) {
+    if (allImages.length > 3 || allImages.some(item => typeof item !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || allImages.reduce((sum,item)=>sum+item.length,0)>9000000) {
       return response(400, { success: false, error: "Invalid media frames. Use up to 3 JPEG, PNG or WebP frames within the upload limit." }, headers);
     }
     const args = {
