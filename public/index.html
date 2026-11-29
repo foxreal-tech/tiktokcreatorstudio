@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101018"><meta name="description" content="AI-powered TikTok Creator Studio">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>TikTok Creator Studio</title>
+<style>
+:root{--bg:#0d0d14;--panel:#171722;--panel2:#20202d;--text:#f5f5fa;--muted:#aaaabd;--pink:#ff3d76;--cyan:#25d7d0;--line:#303040}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#302039 0,transparent 30%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,"Noto Sans Myanmar",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:linear-gradient(100deg,var(--pink),#a64dff);color:white;font-weight:700}
+.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.wrap{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--pink),#7d4dff);display:grid;place-items:center;font-size:22px}.brand h1{font-size:20px;margin:0}.brand small{color:var(--muted)}.lang{background:var(--panel);color:var(--text);border:1px solid var(--line);padding:10px;border-radius:10px}
+.hero{padding:24px;border:1px solid #49304c;border-radius:22px;background:linear-gradient(120deg,#291b32,#171723 65%);margin-bottom:20px}.hero h2{font-size:clamp(23px,4vw,34px);margin:0 0 8px}.hero p{color:#d2c8d7;margin:0;line-height:1.7}.layout{display:grid;grid-template-columns:220px 1fr;gap:18px}.nav,.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px}.nav{padding:12px;height:max-content;position:sticky;top:12px}.nav button{width:100%;text-align:left;margin:3px 0;background:transparent;color:var(--muted)}.nav button.active,.nav button:hover{background:var(--panel2);color:white}.content{min-width:0}.panel{padding:20px;margin-bottom:16px}.panel h3{margin:0 0 14px;font-size:19px}.muted{color:var(--muted)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}input,textarea,select{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#101019;color:var(--text);outline:none}textarea{min-height:95px;resize:vertical}.upload{border:1.5px dashed #65506d;border-radius:16px;padding:20px;text-align:center;background:#171420}.upload input{display:none}.preview{max-width:100%;max-height:240px;border-radius:12px;margin-top:12px;display:none}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.output{white-space:pre-wrap;line-height:1.75;background:#101019;border:1px solid var(--line);padding:14px;border-radius:12px;min-height:60px}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#302239;color:#ffc5db;font-size:12px;margin:3px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{background:#101019;border:1px solid var(--line);border-radius:10px;padding:9px;min-height:75px;font-size:12px}.day b{display:block;margin-bottom:5px}.hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#292318;color:#f7dba6;line-height:1.6;font-size:13px}.footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media(max-width:760px){.wrap{padding:13px}.layout{grid-template-columns:1fr}.nav{position:static;display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto}.grid2{grid-template-columns:1fr}.panel{padding:15px}.hero{padding:19px}.brand h1{font-size:17px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="logo">♪</div><div><h1>TikTok Creator Studio</h1><small>AI Content Assistant · MM / EN</small></div></div><div style="display:flex;gap:8px;align-items:center"><span id="authBadge" class="pill">Firebase မချိတ်ရသေးပါ</span><select class="lang" id="language"><option value="my">မြန်မာ</option><option value="en">English</option></select></div></header>
+<section class="hero"><h2>သင့်ဓာတ်ပုံကနေ Content အိုင်ဒီယာတွေ ဖန်တီးလိုက်ပါ ✨</h2><p>Photo တင်ပါ။ Hook, Script, Caption, Hashtag နဲ့ တစ်ပတ်စာ Content Plan ကို တစ်နေရာတည်းမှာ ပြင်ဆင်နိုင်ပါတယ်။</p></section>
+<div class="layout">
+<nav class="nav">
+<button class="active" data-tab="create">✦ AI Content ဖန်တီးရန်</button>
+<button data-tab="calendar">▦ Content Calendar</button>
+<button data-tab="publish">↑ TikTok တင်ရန်</button>
+<button data-tab="settings">⚙ Settings</button>
+</nav>
+<div class="content">
+<section class="panel" id="authPanel">
+  <h3>အကောင့်ဝင်ရန် / Register</h3>
+  <p class="muted" id="authMessage">Firebase Config ထည့်ပြီးမှ Email သို့မဟုတ် Google ဖြင့် ဝင်နိုင်ပါမည်။</p>
+  <div class="grid2">
+    <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+    <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password"></div>
+  </div>
+  <div class="actions">
+    <button id="emailRegister">Email ဖြင့် အကောင့်ဖွင့်ရန်</button>
+    <button class="secondary" id="emailLogin">Login</button>
+    <button class="secondary" id="googleLogin">Google Login</button>
+    <button class="secondary hidden" id="logout">Logout</button>
+  </div>
+</section>
+<section id="create" class="tab">
+<div class="panel"><h3>① ဓာတ်ပုံ Upload</h3><label class="upload" for="photo"><strong>＋ ဓာတ်ပုံရွေးရန်</strong><p class="muted">JPG, PNG, WEBP · ဖုန်းမှလည်း ရွေးနိုင်သည်</p><input id="photo" type="file" accept="image/*"><img id="preview" class="preview" alt="Photo preview"></label>
+<div class="grid2"><div class="field"><label>အကြောင်းအရာ / Topic</label><input id="topic" placeholder="ဥပမာ - တောင်တန်း၊ ခရီးသွား၊ အစားအသောက်"></div><div class="field"><label>Video ပုံစံ</label><select id="style"><option>Travel / Vlog</option><option>Educational</option><option>Funny / Entertainment</option><option>Product showcase</option><option>Daily life</option><option>Photo slideshow</option></select></div></div>
+<div class="field"><label>ထပ်ထည့်လိုသော အချက်အလက် (Optional)</label><textarea id="extra" placeholder="ပရိသတ်၊ ခံစားချက်၊ ပြောချင်တဲ့အကြောင်းအရာ..."></textarea></div>
+<button id="generate">✨ AI Content ဖန်တီးမယ်</button> <span id="status" class="muted"></span></div>
+<div class="panel"><h3>② ဖန်တီးထားသော Content</h3><div class="field"><label>Video Idea</label><div class="output" id="idea">ဓာတ်ပုံတင်ပြီး Generate ကိုနှိပ်ပါ။</div></div><div class="field"><label>Opening Hook (ပထမ ၁–၃ စက္ကန့်)</label><div class="output" id="hook"></div></div><div class="field"><label>Video Script / Shot List</label><div class="output" id="script"></div></div><div class="field"><label>Caption</label><div class="output" id="caption"></div></div><div class="field"><label>Hashtags</label><div class="output" id="hashtags"></div></div><div class="field"><label>Cover Title</label><div class="output" id="cover"></div></div><div class="actions"><button class="secondary" id="copyAll">စာသားအားလုံး Copy</button><button id="savePlan">Calendar ထဲသိမ်းမယ်</button></div></div>
+</section>
+<section id="calendar" class="tab hidden"><div class="panel"><h3>Content Calendar</h3><p class="muted">ဒီအပတ်အတွက် အကြံပြုအစီအစဉ်။ သိမ်းထားသော Content များကို အောက်တွင် ပြသပါမည်။</p><div class="calendar" id="calendarGrid"></div><div id="savedPlans"></div></div></section>
+<section id="publish" class="tab hidden"><div class="panel"><h3>TikTok မှာ တင်ရန်</h3><div class="notice">လက်ရှိ Version သည် post ကို TikTok သို့ တိုက်ရိုက်မတင်သေးပါ။ Official TikTok Content Posting API၊ OAuth ခွင့်ပြုချက်နှင့် backend ချိတ်ဆက်ပြီးမှ Direct Publishing ကို ဖွင့်နိုင်ပါမည်။ Password သို့မဟုတ် Login Code ကို ဒီနေရာတွင် မထည့်ပါနှင့်။</div><div class="field"><label>တင်မည့် Caption</label><textarea id="publishCaption" placeholder="Caption ကို ဒီမှာထည့်ပါ"></textarea></div><div class="field"><label>Visibility</label><select id="visibility"><option>PUBLIC_TO_EVERYONE</option><option>SELF_ONLY</option><option>MUTUAL_FOLLOW_FRIENDS</option></select></div><div class="actions"><button class="secondary" id="copyCaption">Caption Copy</button><button id="openTikTok">TikTok ဖွင့်ရန်</button></div><p class="muted">တင်မည့် media၊ caption နှင့် privacy ကို TikTok App ထဲတွင် နောက်ဆုံးစစ်ဆေးပြီး ကိုယ်တိုင် Publish လုပ်ပါ။</p></div></section>
+<section id="settings" class="tab hidden"><div class="panel"><h3>Settings / ချိတ်ဆက်မှုများ</h3>
+<div class="notice">Firebase Web App Config ကို Firebase Console မှ copy ကူးထည့်ပါ။ ဒီ Config သည် browser အတွက်ဖြစ်ပြီး OpenAI Secret API Key ကို ဒီနေရာတွင် မထည့်ရပါ။</div>
+<div class="field"><label>Backend AI API URL</label><input id="apiUrl" placeholder="https://your-backend.example.com/api/generate"></div>
+<div class="field"><label>Firebase API Key (Web Config)</label><input id="fbApiKey" placeholder="AIza..."></div>
+<div class="grid2">
+<div class="field"><label>Auth Domain</label><input id="fbAuthDomain" value="tiktokcreatorstudio-89dbb.firebaseapp.com"></div>
+<div class="field"><label>Project ID</label><input id="firebaseProject" value="tiktokcreatorstudio-89dbb"></div>
+<div class="field"><label>Storage Bucket</label><input id="fbStorageBucket" placeholder="tiktokcreatorstudio-89dbb.firebasestorage.app"></div>
+<div class="field"><label>Messaging Sender ID</label><input id="fbSenderId" placeholder="4929..."></div>
+</div>
+<div class="field"><label>App ID</label><input id="fbAppId" placeholder="1:...:web:..."></div>
+<div class="actions"><button id="connectFirebase">Firebase ချိတ်ဆက်မယ်</button><button class="secondary" id="saveSettings">Settings သိမ်းမယ်</button></div>
+<p class="muted">Measurement ID သည် Auth / Firestore / Storage အတွက် မလိုအပ်ပါ။ Firebase ချိတ်ပြီးမှ User Data များကို Cloud ထဲ သိမ်းနိုင်ပါမည်။</p>
+</div></section>
+</div></div>
+<div class="footer">TikTok Creator Studio · Independent creator tool · Not affiliated with TikTok</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let photoData="", lastContent=null, plans=[], fbApp=null, auth=null, db=null, storage=null, currentUser=null;
+
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));
+  $(b.dataset.tab).classList.remove("hidden");
+  if(b.dataset.tab==="calendar") renderCalendar();
+}));
+
+$("photo").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(f.size>8*1024*1024){alert("ဓာတ်ပုံဖိုင် 8MB အောက်ရွေးပေးပါ။");return;}
+  const r=new FileReader();
+  r.onload=()=>{photoData=r.result;$("preview").src=photoData;$("preview").style.display="block";};
+  r.readAsDataURL(f);
+});
+
+function firebaseConfigFromForm(){
+  return {
+    apiKey:$("fbApiKey").value.trim(),
+    authDomain:$("fbAuthDomain").value.trim(),
+    projectId:$("firebaseProject").value.trim(),
+    storageBucket:$("fbStorageBucket").value.trim(),
+    messagingSenderId:$("fbSenderId").value.trim(),
+    appId:$("fbAppId").value.trim()
+  };
+}
+function configIsComplete(c){return ["apiKey","authDomain","projectId","storageBucket","appId"].every(k=>!!c[k]);}
+function setAuthUI(user){
+  currentUser=user||null;
+  $("authBadge").textContent=user ? (user.email||"Google User") : (auth ? "Login မဝင်ရသေးပါ" : "Firebase မချိတ်ရသေးပါ");
+  $("authMessage").textContent=user ? "ဝင်ထားသောအကောင့်: "+(user.email||user.uid) : "Email/Password သို့မဟုတ် Google ဖြင့် ဝင်ပါ။";
+  $("logout").classList.toggle("hidden",!user);
+  $("emailRegister").classList.toggle("hidden",!!user);
+  $("emailLogin").classList.toggle("hidden",!!user);
+  $("googleLogin").classList.toggle("hidden",!!user);
+}
+async function connectFirebase(){
+  const config=firebaseConfigFromForm();
+  if(!configIsComplete(config)){alert("Firebase Config ထဲက apiKey, authDomain, projectId, storageBucket, appId အားလုံး ထည့်ပါ။");return;}
+  try{
+    if(!firebase.apps.length) fbApp=firebase.initializeApp(config);
+    else fbApp=firebase.app();
+    auth=firebase.auth(); db=firebase.firestore(); storage=firebase.storage();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    auth.onAuthStateChanged(async user=>{
+      setAuthUI(user);
+      if(user) await loadCloudPlans();
+      else {plans=[]; renderCalendar();}
+    });
+    localStorage.setItem("creatorFirebaseConfig",JSON.stringify(config));
+    $("authMessage").textContent="Firebase ချိတ်ဆက်ပြီးပါပြီ။ Email သို့မဟုတ် Google ဖြင့် ဝင်နိုင်ပါပြီ။";
+    $("authBadge").textContent="Firebase ချိတ်ဆက်ပြီး";
+    alert("Firebase SDK ချိတ်ဆက်ပြီးပါပြီ။ Authentication providers ကို Firebase Console မှာ Enable လုပ်ထားပါ။");
+  }catch(e){console.error(e);alert("Firebase ချိတ်ဆက်မှု မအောင်မြင်ပါ: "+(e.message||e));}
+}
+$("connectFirebase").onclick=connectFirebase;
+
+$("emailRegister").onclick=async()=>{
+  if(!auth){alert("Settings ထဲမှာ Firebase ကို အရင်ချိတ်ပါ။");return;}
+  const email=$("authEmail").value.trim(), password=$("authPassword").value;
+  if(!email||password.length<6){alert("Email ထည့်ပါ။ Password အနည်းဆုံး ၆ လုံးရှိရပါမယ်။");return;}
+  try{
+    const cred=await auth.createUserWithEmailAndPassword(email,password);
+    await db.collection("users").doc(cred.user.uid).set({email:cred.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }catch(e){alert("Register မအောင်မြင်ပါ: "+e.message);}
+};
+$("emailLogin").onclick=async()=>{
+  if(!auth){alert("Settings ထဲမှာ Firebase ကို အရင်ချိတ်ပါ။");return;}
+  try{await auth.signInWithEmailAndPassword($("authEmail").value.trim(),$("authPassword").value);}
+  catch(e){alert("Login မအောင်မြင်ပါ: "+e.message);}
+};
+$("googleLogin").onclick=async()=>{
+  if(!auth){alert("Settings ထဲမှာ Firebase ကို အရင်ချိတ်ပါ။");return;}
+  try{const provider=new firebase.auth.GoogleAuthProvider();await auth.signInWithPopup(provider);}
+  catch(e){alert("Google Login မအောင်မြင်ပါ: "+e.message);}
+};
+$("logout").onclick=async()=>{if(auth)await auth.signOut();};
+
+function demoContent(){
+  const topic=$("topic").value.trim()||"ဒီဓာတ်ပုံထဲက အမှတ်တရ";
+  const st=$("style").value, extra=$("extra").value.trim();
+  return {
+    idea:`${topic} ကို ${st} ပုံစံနဲ့ ၂၀–၃၀ စက္ကန့် Video အဖြစ် ဖန်တီးပါ။ ပထမဆုံး အထင်ရှားဆုံးမြင်ကွင်းကိုပြပြီး နောက်ခံအကြောင်းအရာနဲ့ ခံစားချက်ကို ဆက်ပြောပါ။`,
+    hook:`"${topic} ကို ဒီလိုမြင်ဖူးကြလား?"`,
+    script:`0–3s: အလှဆုံးမြင်ကွင်းကို အရင်ပြပါ။ On-screen text: "${topic}"\n3–8s: ဓာတ်ပုံထဲက အဓိကအချက်ကို Zoom ဖြင့်ပြပါ။\n8–18s: အကြောင်းအရာ/အတွေ့အကြုံကို ကိုယ့်စကားနဲ့ ရှင်းပြပါ။ ${extra}\n18–25s: အမှတ်တရအဖြစ် နောက်ဆုံးမြင်ကွင်းနဲ့ အဆုံးသတ်ပါ။`,
+    caption:`${topic} ရဲ့ အလှတရားကို ခဏလောက်ခံစားကြည့်ပါ ✨\nသင်ဆိုရင် ဒီနေရာကို သွားချင်မလား?`,
+    hashtags:"#fyp #foryou #tiktokmyanmar #contentcreator",
+    cover:`${topic} ✨`
+  };
+}
+$("generate").onclick=async()=>{
+  if(!photoData&&!$("topic").value.trim()){alert("ဓာတ်ပုံတင်ပါ သို့မဟုတ် Topic ရေးပါ။");return;}
+  $("status").textContent="ဖန်တီးနေသည်...";
+  let result=null;
+  const endpoint=$("apiUrl").value.trim();
+  if(endpoint){
+    try{
+      const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        topic:$("topic").value,style:$("style").value,extra:$("extra").value,language:$("language").value,image:photoData||null
+      })});
+      if(!res.ok)throw Error("AI API error");
+      result=await res.json();
+    }catch(e){$("status").textContent="AI API မရသေးပါ။ Demo content ပြထားသည်။";}
+  }
+  if(!result)result=demoContent();
+  lastContent=result;
+  ["idea","hook","script","caption","hashtags","cover"].forEach(k=>$(k).textContent=result[k]||"");
+  $("publishCaption").value=(result.caption||"")+"\n"+(result.hashtags||"");
+  $("status").textContent="ပြီးပါပြီ";
+};
+$("copyAll").onclick=()=>{
+  if(!lastContent)return;
+  navigator.clipboard.writeText(Object.entries(lastContent).map(([k,v])=>k.toUpperCase()+"\n"+v).join("\n\n"));
+  $("status").textContent="Copy လုပ်ပြီးပါပြီ";
+};
+
+async function savePhotoToStorage(){
+  if(!photoData||!currentUser)return null;
+  const file=$("photo").files[0];
+  const ext=(file?.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const path=`users/${currentUser.uid}/photos/${Date.now()}.${ext}`;
+  const ref=storage.ref(path);
+  await ref.putString(photoData,"data_url",{contentType:file?.type||"image/jpeg"});
+  return {path,url:await ref.getDownloadURL()};
+}
+$("savePlan").onclick=async()=>{
+  if(!lastContent){alert("Content အရင်ဖန်တီးပါ။");return;}
+  if(!currentUser||!db){alert("Cloud ထဲသိမ်းရန် အကောင့်ဝင်ပါ။");return;}
+  try{
+    $("status").textContent="Firebase ထဲသိမ်းနေသည်...";
+    const photo=await savePhotoToStorage();
+    const payload={...lastContent,photo:photo||null,topic:$("topic").value,style:$("style").value,createdAt:firebase.firestore.FieldValue.serverTimestamp(),date:new Date().toISOString()};
+    await db.collection("users").doc(currentUser.uid).collection("plans").add(payload);
+    await loadCloudPlans();
+    $("status").textContent="Firebase Cloud ထဲ သိမ်းပြီးပါပြီ။";
+    alert("Content နဲ့ ဓာတ်ပုံကို Firebase ထဲ သိမ်းပြီးပါပြီ။");
+  }catch(e){console.error(e);$("status").textContent="Cloud save မအောင်မြင်ပါ";alert("သိမ်းဆည်းမှု မအောင်မြင်ပါ: "+e.message);}
+};
+async function loadCloudPlans(){
+  if(!currentUser||!db)return;
+  try{
+    const snap=await db.collection("users").doc(currentUser.uid).collection("plans").orderBy("date","desc").limit(100).get();
+    plans=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderCalendar();
+  }catch(e){console.error(e);$("savedPlans").textContent="Cloud content ဖတ်မရပါ။ Firestore Rules ကို စစ်ဆေးပါ။";}
+}
+function renderCalendar(){
+  const grid=$("calendarGrid");grid.innerHTML="";
+  const names=["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ","တနင်္ဂနွေ"];
+  names.forEach((n,i)=>{const d=document.createElement("div");d.className="day";d.innerHTML="<b>"+n+"</b>"+(i===0?"Idea / Hook":i===2?"Photo / Slideshow":i===4?"Vlog / Story":"Content idea");grid.appendChild(d);});
+  const saved=$("savedPlans");saved.innerHTML="<h3>Firebase မှ သိမ်းထားသော Content</h3>";
+  plans.forEach(p=>{
+    const d=document.createElement("div");d.className="output";d.style.margin="8px 0";
+    d.textContent=(p.date?new Date(p.date).toLocaleString():"") +" · "+(p.cover||"Content")+" — "+(p.caption||"");
+    saved.appendChild(d);
+  });
+}
+$("copyCaption").onclick=()=>navigator.clipboard.writeText($("publishCaption").value);
+$("openTikTok").onclick=()=>window.open("https://www.tiktok.com/upload","_blank","noopener");
+$("saveSettings").onclick=()=>{
+  localStorage.setItem("creatorApiUrl",$("apiUrl").value.trim());
+  localStorage.setItem("creatorFirebaseProject",$("firebaseProject").value.trim());
+  alert("Settings သိမ်းပြီးပါပြီ။ Firebase Config ပြောင်းထားလျှင် Connect Firebase ကိုလည်း နှိပ်ပါ။");
+};
+$("apiUrl").value=localStorage.getItem("creatorApiUrl")||"";
+$("firebaseProject").value=localStorage.getItem("creatorFirebaseProject")||"tiktokcreatorstudio-89dbb";
+const savedConfig=localStorage.getItem("creatorFirebaseConfig");
+if(savedConfig){
+  try{
+    const c=JSON.parse(savedConfig);
+    $("fbApiKey").value=c.apiKey||"";$("fbAuthDomain").value=c.authDomain||"";
+    $("firebaseProject").value=c.projectId||$("firebaseProject").value;
+    $("fbStorageBucket").value=c.storageBucket||"";$("fbSenderId").value=c.messagingSenderId||"";
+    $("fbAppId").value=c.appId||"";
+  }catch(e){}
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script></body></html>
