@@ -302,8 +302,8 @@ $("savePlan").onclick=async()=>{
   if(!currentUser||!db){alert("Cloud ထဲသိမ်းရန် အကောင့်ဝင်ပါ။");return;}
   try{
     $("status").textContent="Firebase ထဲသိမ်းနေသည်...";
-    const photo=await savePhotoToStorage();
-    const payload={...lastContent,photo:photo||null,topic:$("topic").value,style:$("style").value,createdAt:firebase.firestore.FieldValue.serverTimestamp(),date:new Date().toISOString()};
+    const media=await saveMediaToStorage();
+    const payload={...lastContent,media:media||null,topic:$("topic").value,style:$("style").value,createdAt:firebase.firestore.FieldValue.serverTimestamp(),date:new Date().toISOString()};
     await db.collection("users").doc(currentUser.uid).collection("plans").add(payload);
     await loadCloudPlans();
     $("status").textContent="Firebase Cloud ထဲ သိမ်းပြီးပါပြီ။";
