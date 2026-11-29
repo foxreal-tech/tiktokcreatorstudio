@@ -22,7 +22,7 @@ function makeServer() {
   const server = new McpServer({ name: "tiktok-creator-studio", version: "1.0.0" });
   const inputSchema = {
     topic: z.string().max(2000).optional(),
-    image: z.string().max(11000000).optional(),
+    image: z.string().max(4500000).optional(),\n    images: z.array(z.string().max(4500000)).max(3).optional(),\n    mediaType: z.enum(["image","video"]).optional(),
     style: z.string().max(120).optional(),
     extra: z.string().max(1500).optional(),
     language: z.string().max(40).default("Burmese")
@@ -32,7 +32,7 @@ function makeServer() {
     description: "Generate TikTok " + type + " using the shared Creator Studio backend.",
     inputSchema
   }, async args => {
-    if (!args.topic && !args.image) throw new Error("Please provide a topic or image");
+    if (!args.topic && !args.image && !args.images?.length) throw new Error("Please provide a topic or media");
     const result = await generateContent({ ...args, type });
     return { content: [{ type: "text", text: result.text }], structuredContent: result };
   });
