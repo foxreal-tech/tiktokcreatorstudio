@@ -174,7 +174,7 @@ $("generate").onclick=async()=>{
       if(!endpoint)throw Error("Backend AI API URL ကို Settings မှာ ဖြည့်ပါ။");
       const token=await currentUser.getIdToken();
       const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({
-        type:"all",topic:$("topic").value,style:$("style").value,extra:$("extra").value,language:$("language").value==="my"?"Burmese":"English"
+        type:"all",topic:$("topic").value,style:$("style").value,extra:$("extra").value,language:$("language").value==="my"?"Burmese":"English",image:photoData||null
       })});
       const payload=await res.json();
       if(!res.ok||!payload.success)throw Error(payload.error||"AI API error");
