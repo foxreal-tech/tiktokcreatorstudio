@@ -1,7 +1,7 @@
 const { verifyBearer } = require("../../src/auth");
 const { generateContent } = require("../../src/content");
 const hits = new Map();
-const WINDOW_MS = 60000, MAX_REQUESTS = 20, MAX_BODY = 1000000;
+const WINDOW_MS = 60000, MAX_REQUESTS = 20, MAX_BODY = 12000000;
 const TYPES = ["caption", "hook", "script", "hashtag"];
 function cors(origin) {
   const allowed = (process.env.ALLOWED_ORIGINS || process.env.SITE_URL || "").split(",").map(x => x.trim()).filter(Boolean);
