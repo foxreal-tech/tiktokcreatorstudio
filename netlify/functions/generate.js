@@ -1,180 +1,77 @@
+const { verifyBearer } = require("../../src/auth");
+const { callMcpTool } = require("../../src/mcp-client");
+const hits = new Map();
+const WINDOW_MS = 60000, MAX_REQUESTS = 20, MAX_BODY = 12000000;
+const TYPES = ["caption", "hook", "script", "hashtag"];
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": process.env.SITE_URL || "*",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json"
-};
-
-function response(statusCode, data) {
-  return {
-    statusCode,
-    headers: corsHeaders,
-    body: JSON.stringify(data)
-  };
+function cors(origin) {
+  const allowed = (process.env.ALLOWED_ORIGINS || process.env.SITE_URL || "").split(",").map(x => x.trim()).filter(Boolean);
+  return origin && allowed.includes(origin) ? {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "600",
+    Vary: "Origin"
+  } : {};
+}
+function response(statusCode, data, headers = {}) {
+  return { statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers }, body: JSON.stringify(data) };
+}
+function limited(uid) {
+  const now = Date.now(), entry = hits.get(uid);
+  if (!entry || now - entry.start >= WINDOW_MS) { hits.set(uid, { start: now, count: 1 }); return false; }
+  return ++entry.count > MAX_REQUESTS;
+}
+function clean(value, max = 3000) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
+async function runTool(type, args) {
+  const result = await callMcpTool("generate_" + type, args);
+  return result.text;
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 204,
-      headers: corsHeaders,
-      body: ""
-    };
-  }
-
-  if (event.httpMethod !== "POST") {
-    return response(405, {
-      success: false,
-      error: "POST method only"
-    });
-  }
-
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
-    return response(500, {
-      success: false,
-      error: "OPENAI_API_KEY is not configured"
-    });
-  }
+exports.handler = async event => {
+  const origin = event.headers?.origin || event.headers?.Origin || "", headers = cors(origin);
+  if (event.httpMethod === "OPTIONS") return headers["Access-Control-Allow-Origin"] ? { statusCode: 204, headers, body: "" } : response(403, { success: false, error: "Origin not allowed" });
+  if (event.httpMethod !== "POST") return response(405, { success: false, error: "POST method only" }, headers);
+  if (origin && !headers["Access-Control-Allow-Origin"]) return response(403, { success: false, error: "Origin not allowed" }, headers);
+  if (Buffer.byteLength(event.body || "", "utf8") > MAX_BODY) return response(413, { success: false, error: "Request too large" }, headers);
 
   try {
+    const user = await verifyBearer(event.headers?.authorization || event.headers?.Authorization);
+    if (limited(user.uid)) return response(429, { success: false, error: "Rate limit exceeded. Try again shortly." }, headers);
     const body = JSON.parse(event.body || "{}");
-
-    const prompt =
-      body.prompt ||
-      body.topic ||
-      body.text ||
-      body.description ||
-      "";
-
-    const language = body.language || "Burmese";
-    const contentType = body.type || body.contentType || "caption";
-
-    const image =
-      body.image ||
-      body.imageData ||
-      body.dataUrl ||
-      null;
-
-    if (!prompt && !image) {
-      return response(400, {
-        success: false,
-        error: "Please provide a topic or image"
-      });
+    const topic = clean(body.topic || body.prompt || body.text || body.description, 2000);
+    const image = body.image || body.imageData || body.dataUrl || null;
+    if (!topic && !image) return response(400, { success: false, error: "Please provide a topic or image" }, headers);
+    if (image && (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image) || image.length > 11000000)) {
+      return response(400, { success: false, error: "Invalid image. Use JPEG, PNG or WebP under 8 MB." }, headers);
     }
-
-    if (image && (
-      typeof image !== "string" ||
-      !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image) ||
-      image.length > 8_000_000
-    )) {
-      return response(400, {
-        success: false,
-        error: "Invalid image. Use JPEG, PNG or WebP under 6 MB."
-      });
+    const args = {
+      topic,
+      style: clean(body.style, 120),
+      extra: clean(body.extra, 1500),
+      language: clean(body.language || "Burmese", 40),
+      ...(image ? { image } : {})
+    };
+    const type = clean(body.type || body.contentType || "caption", 30).toLowerCase();
+    let data;
+    if (type === "all") {
+      const pairs = await Promise.all(TYPES.map(async name => [name, await runTool(name, args)]));
+      const output = Object.fromEntries(pairs);
+      data = {
+        idea: "Topic: " + (topic || "Uploaded photo"),
+        hook: output.hook,
+        script: output.script,
+        caption: output.caption,
+        hashtags: output.hashtag,
+        cover: (topic || "TikTok") + " ✨"
+      };
+    } else {
+      if (!TYPES.includes(type)) return response(400, { success: false, error: "type must be caption, hook, script, hashtag, or all" }, headers);
+      data = { type, text: await runTool(type, args) };
     }
-
-    const instructions = `
-You are TikTok Creator Studio, a helpful social content assistant.
-
-Create original TikTok content based on the user's request.
-
-Language: ${language}
-Content type: ${contentType}
-
-If caption:
-- Write an engaging, natural caption.
-- Include relevant hashtags.
-- Always include #fyp #foryou #tiktokmyanmar.
-
-If hook:
-- Create 5 short video hooks.
-
-If script:
-- Create a short, structured TikTok video script.
-
-If hashtags:
-- Suggest relevant hashtags.
-
-If an image is supplied:
-- Describe only visible, relevant content.
-- Suggest suitable captions based on the image.
-
-Keep the output clear and ready to use.
-Do not claim that content has been published.
-`;
-
-    const userContent = [];
-
-    if (prompt) {
-      userContent.push({
-        type: "text",
-        text: prompt
-      });
-    }
-
-    if (image) {
-      userContent.push({
-        type: "image_url",
-        image_url: {
-          url: image,
-          detail: "auto"
-        }
-      });
-    }
-
-    const aiResponse = await fetch(
-      "https://api.openai.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content: instructions
-            },
-            {
-              role: "user",
-              content: userContent
-            }
-          ],
-          temperature: 0.8,
-          max_tokens: 1200
-        })
-      }
-    );
-
-    const result = await aiResponse.json();
-
-    if (!aiResponse.ok) {
-      return response(aiResponse.status, {
-        success: false,
-        error: result.error?.message || "AI request failed"
-      });
-    }
-
-    const output =
-      result.choices?.[0]?.message?.content || "";
-
-    return response(200, {
-      success: true,
-      result: output,
-      text: output,
-      caption: output,
-      content: output
-    });
-
+    return response(200, { success: true, data, ...data }, headers);
   } catch (error) {
-    return response(500, {
-      success: false,
-      error: "Server error. Please try again."
-    });
+    const status = error.statusCode || (error instanceof SyntaxError ? 400 : 502);
+    return response(status, { success: false, error: status >= 500 ? "MCP request could not be completed. Check server configuration and deployment logs." : error.message }, headers);
   }
 };

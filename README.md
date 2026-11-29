@@ -27,6 +27,37 @@ The AI endpoint is configurable in Settings as **Backend AI API URL**. Keep the 
 - Firestore content-plan save/load under each user's UID
 - Firebase Storage photo uploads under each user's UID
 - Browser-local UI preferences
-- AI generator calls the configured backend endpoint; if blank/unavailable it shows demo content
+- AI generator uses the MCP tools through a protected Netlify function
 - TikTok final publishing remains a manual handoff; direct publishing requires TikTok's official API approval and OAuth flow
 - Firebase Web config is intended for client use; Security Rules are essential
+
+## MCP integration architecture
+
+The website calls the Netlify function at `/.netlify/functions/generate`. The function verifies the Firebase ID token, then connects to the Render MCP endpoint using the server-side bearer token. The MCP server calls the shared `src/content.js` module, which keeps the OpenAI API key on Render only.
+
+Available MCP tools:
+- `generate_caption`
+- `generate_hook`
+- `generate_script`
+- `generate_hashtag`
+
+### Render environment variables
+- `OPENAI_API_KEY`: OpenAI secret key (secret).
+- `MCP_API_TOKEN`: long random bearer token (secret).
+
+### Netlify environment variables
+Set these in the Netlify site settings, not in browser code:
+- `MCP_SERVER_URL`: `https://tiktok-creator-studio-mcp.onrender.com/mcp`
+- `MCP_API_TOKEN`: the exact same secret value configured on Render (secret).
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: Firebase Admin service-account JSON for verifying Firebase ID tokens (secret).
+- `ALLOWED_ORIGINS`: exact website origin, e.g. `https://tiktok-creator-studio.netlify.app`.
+
+Do not paste secrets into chat or commit them to GitHub. After changing Netlify environment variables, trigger a new site deploy. Set the website's **Backend AI API URL** to `https://tiktok-creator-studio.netlify.app/.netlify/functions/generate`.
+
+### Free-tier notes
+Render Free may sleep while idle, so the first MCP request can take longer while it wakes. Netlify Functions and Render Free usage are subject to their current quotas and may change. OpenAI API usage is billed separately; free hosting does not mean unlimited AI generation.
+
+### Security and test notes
+The function and MCP endpoint enforce bearer authentication, payload limits, exact-origin CORS on the website endpoint, and per-process request throttling. The included in-memory throttles are best-effort per server instance; use a shared rate-limit store for multi-instance production deployments. Rotate credentials if they were ever exposed. Never place OpenAI or MCP secrets in browser code, Firebase Web config, or Git.
+
+Run `npm test` for the included smoke tests.
