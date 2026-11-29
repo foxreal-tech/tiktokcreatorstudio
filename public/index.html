@@ -93,7 +93,7 @@ input,textarea,select{font-size:16px}
   </div>
 </section>
 <section id="create" class="tab">
-<div class="panel"><h3>① Photo / Video Upload</h3><label class="upload" for="photo"><strong>＋ Photo သို့မဟုတ် Video ရွေးရန်</strong><p class="muted">JPG, PNG, WEBP · MP4, MOV, WEBM · Photo 8MB / Video 50MB အထိ</p><input id="photo" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"><img id="preview" class="preview" alt="Photo preview"><video id="videoPreview" class="preview" controls playsinline preload="metadata"></video><p id="mediaStatus" class="muted">Video ရွေးပါက AI သည် မြင်ကွင်းကို ကိုယ်စားပြုသော frame ၃ ခုအထိ စစ်ဆေးပေးမည်။ အသံကို မစစ်ဆေးပါ။</p></label>
+<div class="panel"><h3>① Photo / Video Upload</h3><label class="upload" for="photo"><strong>＋ Photo သို့မဟုတ် Video ရွေးရန်</strong><p class="muted">JPG, PNG, WEBP · MP4, MOV, WEBM · Photo 8MB / Video 50MB အထိ</p><input id="photo" type="file" accept=".jpg,.jpeg,.png,.webp,video/mp4,video/quicktime,video/webm"><img id="preview" class="preview" alt="Photo preview"><video id="videoPreview" class="preview" controls playsinline preload="metadata"></video><p id="mediaStatus" class="muted">Video ရွေးပါက AI သည် မြင်ကွင်းကို ကိုယ်စားပြုသော frame ၃ ခုအထိ စစ်ဆေးပေးမည်။ အသံကို မစစ်ဆေးပါ။</p></label>
 <div class="grid2"><div class="field"><label>အကြောင်းအရာ / Topic</label><input id="topic" placeholder="ဥပမာ - တောင်တန်း၊ ခရီးသွား၊ အစားအသောက်"></div><div class="field"><label>Video ပုံစံ</label><select id="style"><option>Travel / Vlog</option><option>Educational</option><option>Funny / Entertainment</option><option>Product showcase</option><option>Daily life</option><option>Photo slideshow</option></select></div></div>
 <div class="field"><label>ထပ်ထည့်လိုသော အချက်အလက် (Optional)</label><textarea id="extra" placeholder="ပရိသတ်၊ ခံစားချက်၊ ပြောချင်တဲ့အကြောင်းအရာ..."></textarea></div>
 <button id="generate">✨ AI Content ဖန်တီးမယ်</button> <span id="status" class="muted"></span></div>
@@ -160,9 +160,20 @@ $("photo").addEventListener("change",async e=>{
   if(f.type.startsWith("image/")){
     if(f.size>8*1024*1024){alert("ဓာတ်ပုံဖိုင် 8MB အောက်ရွေးပေးပါ။");e.target.value="";return;}
     mediaFile=f;
-    const r=new FileReader();
-    r.onload=()=>{photoData=r.result;$("preview").src=photoData;$("preview").style.display="block";$("mediaStatus").textContent="Photo ရွေးပြီးပါပြီ။ AI က ဓာတ်ပုံကို စစ်ဆေးပါမည်။";};
-    r.readAsDataURL(f);return;
+    if(!["image/jpeg","image/png","image/webp"].includes(f.type)){alert("JPG, PNG သို့မဟုတ် WEBP ဓာတ်ပုံကို ရွေးပါ။");e.target.value="";return;}
+    mediaFile=f;
+    try{
+      const url=URL.createObjectURL(f), img=new Image();
+      img.src=url;
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("ဓာတ်ပုံကို ဖတ်မရပါ။"));});
+      const scale=Math.min(1,1280/img.naturalWidth,1280/img.naturalHeight), canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      photoData=canvas.toDataURL("image/jpeg",0.78);URL.revokeObjectURL(url);
+      $("preview").src=photoData;$("preview").style.display="block";
+      $("mediaStatus").textContent="Photo ရွေးပြီးပါပြီ။ AI ပို့ရန် အရွယ်အစားကို လျှော့ပြီး ပြင်ဆင်ထားသည်။";
+    }catch(err){mediaFile=null;alert(err.message);e.target.value="";}
+    return;
   }
   if(f.type.startsWith("video/")){
     if(f.size>50*1024*1024){alert("Video ဖိုင် 50MB အောက်ရွေးပေးပါ။");e.target.value="";return;}
