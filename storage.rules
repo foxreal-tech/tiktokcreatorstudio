@@ -3,12 +3,17 @@ service firebase.storage {
   match /b/{bucket}/o {
     match /users/{userId}/{allPaths=**} {
       function isOwner() { return request.auth != null && request.auth.uid == userId; }
-      function validImage() {
-        return request.resource != null && request.resource.size < 8 * 1024 * 1024
-          && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      function validMedia() {
+        return request.resource != null && (
+          (request.resource.size < 8 * 1024 * 1024
+            && request.resource.contentType.matches('image/(jpeg|png|webp)'))
+          ||
+          (request.resource.size < 50 * 1024 * 1024
+            && request.resource.contentType.matches('video/(mp4|quicktime|webm)'))
+        );
       }
       allow read: if isOwner();
-      allow create, update: if isOwner() && validImage();
+      allow create, update: if isOwner() && validMedia();
       allow delete: if isOwner();
     }
   }

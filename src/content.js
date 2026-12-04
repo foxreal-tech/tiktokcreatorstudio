@@ -6,10 +6,12 @@ async function generateContent(input = {}) {
   const language = clean(input.language || "Burmese", 40);
   const type = clean(input.type || input.contentType || "caption", 30).toLowerCase();
   const image = input.image || input.imageData || input.dataUrl || null;
+  const images = Array.isArray(input.images) && input.images.length ? input.images : (image ? [image] : []);
+  const mediaType = clean(input.mediaType, 20);
   if (!ALLOWED_TYPES.has(type)) { const e = new Error("type must be caption, hook, script, or hashtag"); e.statusCode = 400; throw e; }
-  if (!topic && !image) { const e = new Error("Please provide a topic or image"); e.statusCode = 400; throw e; }
-  if (image && (typeof image !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(image) || image.length > 11000000)) {
-    const e = new Error("Invalid image. Use JPEG, PNG or WebP under 8 MB."); e.statusCode = 400; throw e;
+  if (!topic && !images.length) { const e = new Error("Please provide a topic or media"); e.statusCode = 400; throw e; }
+  if (images.length > 3 || images.some(item => typeof item !== "string" || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(item) || item.length > 4500000) || images.reduce((sum,item)=>sum+item.length,0)>9000000) {
+    const e = new Error("Invalid media frames. Use up to 3 JPEG, PNG or WebP frames within the upload limit."); e.statusCode = 400; throw e;
   }
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) { const e = new Error("AI service is not configured"); e.statusCode = 503; throw e; }
@@ -21,12 +23,12 @@ async function generateContent(input = {}) {
     type === "hook" ? "Write exactly five concise opening hooks." : "",
     type === "script" ? "Write a short structured video script with timestamps, visuals and spoken lines." : "",
     type === "hashtag" ? "Suggest 10-15 relevant hashtags. Always include #fyp #foryou #tiktokmyanmar." : "",
-    image ? "Use the supplied image as visual context. Describe only relevant visible details." : "",
+    images.length ? (mediaType === "video" ? "The supplied images are sampled frames from a user-uploaded video. Analyze the visible scenes and sequence only; do not infer or claim anything about audio." : "Use the supplied image or images as visual context. Describe only relevant visible details.") : "",
     "Return only useful content. Do not claim anything was published."
   ].filter(Boolean).join("\n");
   const userContent = [];
   if (topic) userContent.push({ type: "text", text: topic });
-  if (image) userContent.push({ type: "image_url", image_url: { url: image, detail: "auto" } });
+  for (const frame of images) userContent.push({ type: "image_url", image_url: { url: frame, detail: "auto" } });
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-4o-mini", messages: [{ role: "system", content: instructions }, { role: "user", content: userContent }], temperature: 0.8, max_tokens: 1200 })
